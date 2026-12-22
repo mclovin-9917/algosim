@@ -1,0 +1,22 @@
+:root { color-scheme: light dark; --line: light-dark(#d5dce2, #3a4753); --muted: light-dark(#53626f, #a9b6c1); --bad: light-dark(#a4262c, #ff9a94); }
+body { max-width: 1120px; margin: 0 auto; padding: 32px 24px; font: 15px/1.5 system-ui, sans-serif; background: light-dark(#fff, #17212b); color: light-dark(#17212b, #f3f6f8); }
+header, .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+h1 { margin: 0 auto 0 0; font-size: 26px; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+nav [aria-current] { font-weight: 700; text-decoration: none; }
+#summary { font-size: 18px; margin: 20px 0; }
+#export { margin-left: auto; }
+select, input, button { font: inherit; }
+[hidden] { display: none !important; }
+select, button, td input { min-height: 34px; border: 1px solid light-dark(#7b8894, #7d8f9f); border-radius: 6px; padding: 4px 8px; background: transparent; color: inherit; }
+option { background: Canvas; color: CanvasText; }
+button { cursor: pointer; }
+.scroll { overflow-x: auto; }
+table { width: 100%; margin-top: 16px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { font-size: 13px; color: var(--muted); }
+td:nth-child(2) { min-width: 260px; }
+a { color: inherit; }
+.muted { color: var(--muted); font-size: 13px; }
+.wrong { color: var(--bad); font-weight: 600; }
+.sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }

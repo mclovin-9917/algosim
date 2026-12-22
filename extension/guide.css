@@ -1,0 +1,49 @@
+body { max-width: 960px; font-size: 16px; }
+.lead { font-size: 19px; max-width: 62ch; margin: 24px 0 8px; }
+h2 { font-size: 22px; margin: 0 0 12px; }
+.map { margin-top: 32px; }
+
+.journey { display: block; width: 100%; height: auto; margin: 0 0 12px; }
+.journey text { text-anchor: middle; fill: currentColor; font: 17px system-ui, sans-serif; }
+.journey .t { font-weight: 650; }
+.journey .s { fill: var(--muted); font-size: 15px; }
+.journey .n { font-size: 30px; font-weight: 700; }
+.journey circle { stroke-width: 3; stroke: light-dark(#1f5fbf, #7cc4ff); }
+.journey .once { fill: none; stroke-dasharray: 6 5; }
+.journey .loop { fill: light-dark(#dcebfb, #22405c); }
+.journey .road { fill: none; stroke: light-dark(#8494a3, #7d8f9f); stroke-width: 3; }
+.journey marker path { fill: light-dark(#8494a3, #7d8f9f); }
+
+section { margin: 44px 0 0; }
+.step { display: grid; grid-template-columns: 5fr 7fr; gap: 0 28px; }
+.step h2 { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+.step h2 span { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: light-dark(#17212b, #f3f6f8); color: light-dark(#f3f6f8, #17212b); font-size: 19px; }
+.step img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+ol { margin: 0; padding-left: 22px; }
+ol li { margin: 0 0 12px; }
+.tip { margin: 4px 0 0; padding: 12px 14px; border-radius: 8px; background: light-dark(#eef4fb, #202d38); font-size: 15px; }
+.plain table { margin-top: 0; }
+.plain td:first-child { width: 34%; font-weight: 600; }
+.plain td:nth-child(2) { min-width: 0; }
+.plain th { font-size: 14px; }
+.plain ul { padding-left: 22px; }
+
+@media (max-width: 720px) { .step { grid-template-columns: 1fr; gap: 12px; } }
+
+@page { size: A4; margin: 13mm 15mm; }
+@media print {
+  :root { color-scheme: light; }
+  body { padding: 0; max-width: none; font-size: 10.5pt; line-height: 1.4; print-color-adjust: exact; }
+  nav, .screen { display: none; }
+  h1 { font-size: 24pt; }
+  h2 { font-size: 15pt; margin-bottom: 8px; }
+  .lead { font-size: 12.5pt; margin-top: 12px; max-width: none; }
+  .map { margin-top: 18px; }
+  .step { grid-template-columns: 1fr; gap: 8px; break-inside: avoid; margin-top: 26px; }
+  .step h2 { margin: 0; }
+  .step img { max-height: 72mm; width: auto; max-width: 100%; justify-self: center; }
+  ol li { margin-bottom: 5px; }
+  .tip { padding: 8px 12px; font-size: 10pt; }
+  .plain { break-inside: avoid; margin-top: 28px; }
+  .plain td, .plain th { padding: 6px 8px; }
+}

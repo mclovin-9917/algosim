@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Error log</title>
+<link rel="stylesheet" href="log.css">
+</head>
+<body>
+<header>
+  <h1>Error log</h1>
+  <nav aria-label="Pages">
+    <a href="section.html">Practice</a>
+    <a href="dashboard.html">Progress</a>
+    <a href="log.html" aria-current="page">Error log</a>
+    <a href="guide.html">Guide</a>
+  </nav>
+</header>
+<main>
+  <p id="summary"></p>
+  <div class="controls">
+    <label>Show <select id="result"><option value="wrong">Mistakes</option><option value="all">All attempts</option></select></label>
+    <label>Type <select id="type"><option value="">All types</option><option value="PS">Problem Solving</option><option value="DS">Data Sufficiency</option><option value="CR">Critical Reasoning</option><option value="RC">Reading Comprehension</option><option value="MSR">Multi-Source Reasoning</option><option value="TPA">Two-Part Analysis</option><option value="GT">Graphs and Tables</option></select></label>
+    <label>Topic <select id="topic"></select></label>
+    <button id="export">Export CSV</button>
+  </div>
+  <p class="muted">Pick a reason for each mistake. After a few sections you can see what keeps costing you points.</p>
+  <p id="only" hidden>Showing only the section you just did. <button id="show-all" type="button">Show everything</button></p>
+  <p id="empty" hidden></p>
+  <div class="scroll">
+  <table hidden>
+    <thead><tr><th>Date</th><th>Question</th><th>Time</th><th>Yours</th><th>Answer</th><th>Reason</th><th>Note</th><th><span class="sr">Delete</span></th></tr></thead>
+    <tbody></tbody>
+  </table>
+  </div>
+  <p class="muted">Saved only in this browser. Removing the extension deletes the log, so export a copy first.</p>
+</main>
+<script src="logic.js"></script>
+<script src="log.js"></script>
+</body>
+</html>

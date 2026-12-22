@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AlgoSim</title>
+<link rel="stylesheet" href="log.css">
+<link rel="stylesheet" href="section.css">
+</head>
+<body>
+<header>
+  <h1>Practice</h1>
+  <nav aria-label="Pages">
+    <a href="section.html" aria-current="page">Practice</a>
+    <a href="dashboard.html">Progress</a>
+    <a href="log.html">Error log</a>
+    <a href="guide.html">Guide</a>
+  </nav>
+</header>
+<main>
+  <p id="error" class="error" role="alert" hidden></p>
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <section id="view-ready" aria-labelledby="ready-heading" hidden>
+    <p id="last" class="notice" hidden><span id="last-text"></span> <button id="last-results" type="button" class="link">See the results</button></p>
+
+    <ol id="steps" class="steps" aria-label="How it works">
+      <li><strong>Get your questions</strong><span>One button. You do this once.</span></li>
+      <li><strong>Do a timed section</strong><span>45 minutes, like the real test.</span></li>
+      <li><strong>See what to work on</strong><span>Your score, weak topics and mistakes.</span></li>
+    </ol>
+
+    <div id="get" class="card get">
+      <h2 id="get-heading"></h2>
+      <p id="get-text"></p>
+      <button id="get-questions" type="button" class="primary big">Get my questions</button>
+    </div>
+
+    <p id="more" class="notice more" hidden><span id="more-text"></span> <button id="more-questions" type="button">Get more questions</button></p>
+
+    <h2 id="ready-heading" tabindex="-1">Choose a section</h2>
+    <p class="rules">Press Start and the first question opens on GMAT Club, with the clock running. Pick an answer, press Submit, and the next question opens by itself.</p>
+    <div id="choices" class="choices"></div>
+
+    <p id="pin-tip" class="notice" hidden>Keep AlgoSim handy: press the puzzle piece at the top right of Chrome, then the pin next to AlgoSim. Its icon opens this page.</p>
+    <label class="switch"><input type="checkbox" id="enabled"> Use AlgoSim on question pages (hides answers, times you and saves your work)</label>
+
+    <details class="import">
+      <summary>Use your own question list (optional)</summary>
+      <div class="field">
+        <label for="import-file">Add CSV files (you can choose several)</label>
+        <input id="import-file" type="file" accept=".csv,text/csv" multiple aria-describedby="import-help">
+      </div>
+      <p id="import-help" class="muted">Each file needs <code>url</code>, <code>category</code> and <code>difficulty_index</code> (1 to 8, default 4). The topic names are: <span id="topic-names"></span>. Rows without a known topic are left out. New questions are added to the ones you have.</p>
+      <p class="actions"><button id="export-list" type="button">Save my question list as CSV</button> <button id="clear-list" type="button">Empty my question list</button></p>
+    </details>
+    <p class="muted">You have AlgoSim <span id="version"></span>. <a href="https://mclovin-9917.github.io/algosim/#update" target="_blank" rel="noreferrer">Look for a new version</a></p>
+    <p class="muted">Everything is saved only in this browser. GMAT Club still records your answers in your stats there.</p>
+    <p class="muted">GMAT® is a registered trademark of the Graduate Management Admission Council™. The Graduate Management Admission Council does not endorse, and is not affiliated with the owner or content of AlgoSim. AlgoSim is not affiliated with or endorsed by GMAT Club either.</p>
+  </section>
+
+  <section id="view-active" aria-labelledby="active-heading" hidden>
+    <h2 id="active-heading">Section in progress</h2>
+    <div class="card active-card">
+      <p id="progress" class="progress"></p>
+      <p id="time-left" class="clock" aria-live="off"></p>
+      <div class="actions">
+        <button id="open-tab" type="button" class="primary">Go to question tab</button>
+        <button id="replace-question" type="button">Replace this question</button>
+        <button id="end-section" type="button">End section</button>
+      </div>
+    </div>
+    <p class="muted">Results stay hidden until the end. Press Submit on GMAT Club to record each answer. Replace a question only if its page won’t load.</p>
+  </section>
+
+  <section id="view-finished" aria-labelledby="finished-heading" hidden>
+    <h2 id="finished-heading" tabindex="-1">Section finished</h2>
+    <div class="card score-card">
+      <p id="score-value" class="score-value"></p>
+      <p id="score-range" class="score-range"></p>
+      <p id="score-total" hidden></p>
+      <p id="score-disclaimer" class="muted">Unofficial estimate. It is not an official GMAC score.</p>
+    </div>
+    <p id="end-reason" class="muted" hidden></p>
+    <p id="finish-summary" class="summary-line"></p>
+
+    <div class="card">
+      <h3 class="first">What to work on next</h3>
+      <ul id="advice" class="advice"></ul>
+      <div class="actions">
+        <a id="review-mistakes" class="button primary" href="log.html">Review my mistakes</a>
+        <a id="full-analysis" class="button" href="dashboard.html">See the full analysis</a>
+        <button id="start-another" type="button">Do another section</button>
+      </div>
+    </div>
+
+    <div id="by-category-block">
+      <h3>Results by topic</h3>
+      <div class="scroll">
+        <table id="category-table">
+          <thead><tr><th scope="col">Topic</th><th scope="col">Correct</th><th scope="col">Total</th></tr></thead>
+          <tbody id="category-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="path-block">
+      <h3>Your path by topic</h3>
+      <p class="muted">Each topic's questions in the order you got them, with GMAT Club's difficulty for each.</p>
+      <div id="paths"></div>
+    </div>
+
+    <div id="questions-block">
+      <h3>Questions</h3>
+      <p id="no-answers" class="muted" hidden>No questions were answered.</p>
+      <div class="scroll">
+        <table id="questions-table" hidden>
+          <thead><tr><th scope="col">Question</th><th scope="col">Difficulty</th><th scope="col">Yours</th><th scope="col">Answer</th><th scope="col">Time</th><th scope="col">Result</th></tr></thead>
+          <tbody id="questions-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </section>
+</main>
+<script src="logic.js"></script>
+<script src="engine.js"></script>
+<script src="runner.js"></script>
+<script src="analysis.js"></script>
+<script src="section.js"></script>
+</body>
+</html>

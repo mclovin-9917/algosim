@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "AlgoSim: Timed Practice & Error Log",
+  "version": "1.3.1",
+  "minimum_chrome_version": "123",
+  "description": "Hides replies while you solve on GMAT Club, times you, runs adaptive sections and keeps an error log. Not affiliated with GMAT Club.",
+  "permissions": [
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Open AlgoSim"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://gmatclub.com/forum/*"
+      ],
+      "js": [
+        "logic.js",
+        "site.js",
+        "content.js",
+        "tags.js",
+        "collect.js"
+      ],
+      "css": [
+        "hide.css"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "16": "icons/16.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoGGRW8HSRLXV8smE4znasS/xfjXSyk/p2QcrcEbcVs38GaHcKo/FK3EQgfZGBYtBG/k7vCNb3swGSHezrTfFDQQ8pWaO74N/RVwgJKX3KsboYH2NU6eKvc4/3Jm+pCmwgUok2b1uKRNVj2qL6x3+9GZo+eCOWCsdAkV+l8AIFuedqUVS1JBT5G3Q9C2LWObKqH6evz/VTGbUQJh2QPdFu5iGIaaLyAVRbQ6JWjxr8DCOkbEYlQ14I1dcAO9JkVnb8GzDCgFEfo1WZbKlDeRd6infhUE7GiZ1viKGMLEyU0DyewpV6ez2onf+QTEJqY6z72Yr56Ojj3hvl+nGFR81bwIDAQAB"
+}

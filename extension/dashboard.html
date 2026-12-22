@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress</title>
+<link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<header>
+  <h1>Progress</h1>
+  <nav aria-label="Pages"><a href="section.html">Practice</a><a href="dashboard.html" aria-current="page">Progress</a><a href="log.html">Error log</a><a href="guide.html">Guide</a></nav>
+</header>
+<main>
+  <p id="empty" class="panel" hidden>Finish one practice section and your results show up here. <a href="section.html">Go to Practice</a></p>
+  <div id="content" hidden>
+    <div class="filters">
+      <label>Section <select id="type"></select></label>
+      <label>Date <select id="session"></select></label>
+      <label>Topic <select id="topic"></select></label>
+      <button id="delete" type="button">Delete session</button>
+    </div>
+    <p id="error" role="alert" hidden></p>
+    <div id="kpis" class="kpis"></div>
+    <section id="next" class="panel">
+      <h2>What to work on next</h2>
+      <ul id="advice"></ul>
+    </section>
+    <div id="charts"></div>
+    <section class="panel">
+      <div class="panel-head"><h2>Results by group</h2>
+        <label>Group by <select id="group"><option value="category">Topic</option><option value="subtopic">Subtopic</option><option value="difficulty">Difficulty</option></select></label></div>
+      <div id="groups" class="scroll"></div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Every question</h2>
+        <label class="check"><input id="technical" type="checkbox"> Show technical numbers</label></div>
+      <p class="muted">Press a heading to sort. Target is the difficulty that fits your level. As in the real test, questions are a mix around it.<span id="technical-help" hidden> Theta is our estimate of your ability in that topic. The scoring uses a and b for each difficulty: a is how well it tells students apart, and b is how hard it is.</span></p>
+      <div id="questions" class="scroll"></div>
+    </section>
+    <p class="muted">Percentiles and scores are unofficial estimates. The score takes off extra points for unanswered questions, which the percentile lines leave out.</p>
+  </div>
+</main>
+<div id="tooltip" role="status" hidden></div>
+<script src="logic.js"></script>
+<script src="engine.js"></script>
+<script src="analysis.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+/* Active only on supported question pages, until the user asks to see the result. */
+
+/* Discussion and tags */
+html.gpc-hide .post-wrapper:not(.first-post),
+html.gpc-hide .tags-wrapper,
+html.gpc-hide #taglist,
+html.gpc-hide .first-post .spoiler,
+
+/* Question widget: Show Answer, last result, history and statistics, result card.
+   Once an answer is submitted the options carry the result, so they go too. */
+html.gpc-hide .gc-qw-toolbar-btn,
+html.gpc-hide .gc-qw-history,
+html.gpc-hide .gc-qw-history-panel,
+html.gpc-hide .gc-qw-partnav-picks,
+html.gpc-hide .gc-qw-last,
+html.gpc-hide .gc-qw-held,
+html.gpc-hide .gc-qw-result,
+html.gpc-hide .gc-q-meta,
+html.gpc-hide .gc-q-question.gc-q-locked,
+
+/* Old timer */
+html.gpc-hide .timerBoxTop,
+html.gpc-hide .timerResult,
+html.gpc-hide .correctAnswerBlock,
+html.gpc-hide .showAnswerMessage,
+html.gpc-hide .timerBlock.showAnswer,
+html.gpc-hide .timerBlock.history,
+html.gpc-hide .answer-block,
+html.gpc-hide .twoRowsBlock:has(.answer-block),
+html.gpc-hide .statisticWrap:has(.answerPercentage),
+html.gpc-hide.gpc-answered #timer_abcde {
+  display: none !important;
+}

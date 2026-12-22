@@ -1,0 +1,4 @@
+title: AlgoSim
+description: Timed, adaptive practice sections and an error log for GMAT Club. A free Chrome extension.
+theme: jekyll-theme-primer
+exclude: [extension]
