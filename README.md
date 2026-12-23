@@ -2,9 +2,11 @@
 
 Practise official GMAT questions on GMAT Club as timed, adaptive sections, without seeing the answers first. AlgoSim is a free extension for Google Chrome.
 
-[![Download AlgoSim](images/download.svg)](https://github.com/mclovin-9917/algosim/releases/latest/download/algosim.zip) [![Buy me a coffee](images/coffee.svg)](https://buymeacoffee.com/mclovin99)
+[![Download AlgoSim](images/download.svg)](https://github.com/mclovin-9917/algosim/releases/latest/download/algosim.zip)
 
-Version 1.3.2. You need Google Chrome on a computer and a free GMAT Club account.
+Version 1.3.3. You need Google Chrome on a computer and a free GMAT Club account.
+
+AlgoSim is free. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/mclovin99). The first $5 goes towards putting it on the Chrome Web Store.
 
 ![A question on GMAT Club with the AlgoSim timer in the corner](images/solve.png)
 
@@ -39,7 +41,7 @@ To keep AlgoSim handy, press the puzzle piece at the top right of Chrome, then t
 
 ## Update
 
-The newest version is **1.3.2**. Yours is shown at the bottom of the Practice page. Chrome doesn't update AlgoSim by itself.
+The newest version is **1.3.3**. Yours is shown at the bottom of the Practice page. Chrome doesn't update AlgoSim by itself.
 
 1. Download and extract the new version, as in steps 1 to 3 above.
 2. On `chrome://extensions`, press **Load unpacked** and choose the new folder. It takes the place of the old one.
@@ -54,6 +56,7 @@ Your questions, scores and error log stay. Don't press **Remove** on the old ver
 | "Manifest file is missing" | You chose the wrong folder. Extract the zip first, then choose the folder that has the file `manifest` directly inside it. |
 | Developer mode can't be turned on | Work and school computers often block it. Use your own computer. |
 | AlgoSim is gone or switched off | Check that Developer mode is on. If you moved or deleted the algosim folder, press **Load unpacked** and choose it again, or download it again. Your saved work is still there. |
+| "GMAT Club’s filters were not found" | Update to the newest version, check that you are signed in to GMAT Club, then press **Get my questions** again. |
 | It stopped working on GMAT Club | GMAT Club may have changed its pages. Look for a new version here. |
 
 Something else? [Tell us what happened](https://github.com/mclovin-9917/algosim/issues/new). You need a GitHub account for that, and everyone can read it, so leave out private details.
@@ -64,9 +67,5 @@ Something else? [Tell us what happened](https://github.com/mclovin-9917/algosim/
 - **What can it see?** Only GMAT Club's forum pages. What you do is saved in your own browser and sent nowhere. See the [privacy policy](PRIVACY.md).
 - **Is the score official?** No, it is an estimate. GMAC doesn't publish how the real test picks and scores questions.
 - **Where are the questions?** On GMAT Club. AlgoSim comes with no questions. It makes a list of links from GMAT Club's own pages, under your account.
-
-## Support AlgoSim
-
-AlgoSim is free and always will be. If it helped you, you can [buy me a coffee](https://buymeacoffee.com/mclovin99). The first $5 goes towards putting it on the Chrome Web Store, so it installs in one click.
 
 GMAT® is a registered trademark of the Graduate Management Admission Council™. The Graduate Management Admission Council does not endorse, and is not affiliated with the owner or content of AlgoSim. AlgoSim is not affiliated with or endorsed by GMAT Club either.

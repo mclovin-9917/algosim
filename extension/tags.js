@@ -80,10 +80,22 @@
       if (name === 'Not Attempted') unseen = id;
       else if (name.startsWith('Source: ') && isOfficial(name.slice(8))) sources.add(id);
     }
-    return sources.size && unseen ? { sources: [...sources], unseen } : null;
+    return { sources: [...sources], unseen };
   };
 
-  const api = { listType, bandFromTags, quantCategory, toQuestion, isOfficial, officialFilters };
+  // The same numbers, read from the lists on 24 December 2026, for when a page comes without its filter data.
+  const knownFilters = {
+    unseen: '50000001',
+    PS: '218 186 1549 1422 190 1326 2067 1984 1461 1423 1342 1253 1254 1255 1256 1257 1258 1259 1260 1327 2068 1462 1433 1343 1311 1312 1313 1314 1295 1266 2111',
+    CR: '1429 204 169 1546 170 1329 2061 1988 1468 1438 1346 1267 1268 1269 1270 1271 1272 1273 1274 1340 1337 1332 1328 512 2077 2014 1469 1434 1347 1275 1276 1277 1278 1279 1280 2112',
+    RC: '1443 205 165 1547 164 1331 520 2062 1987 1471 1440 1348 1281 1282 1283 1284 1285 1286 1287 1288 1336 1335 1330 2110 1470 1435 1349 1289 1290 1291 1292 1293 1294 2113',
+    DS: '224 178 1548 1424 179 1324 2063 1985 1642 1459 1437 1344 1237 1238 1239 1240 1241 1338 1334 1325 1243 1244 1245 2069 1992 1460 1432 1345 1246 1247 1248 1249 1250 1252 2114',
+    GT: '1564 1559 1560 1555 2064 1989 2070 1991 2115',
+    TPA: '1575 1577 1578 1583 2071 2118 2012 2065 1986 2117',
+    MSR: '1595 1597 1598 1603 2011 2066 1990 2116',
+  };
+
+  const api = { listType, bandFromTags, quantCategory, toQuestion, isOfficial, officialFilters, knownFilters };
   if (typeof module !== 'undefined') module.exports = api;
   else root.GPC_TAGS = api;
 })(globalThis);

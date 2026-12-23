@@ -1,7 +1,7 @@
 // Adds questions from GMAT Club's list pages: the ones on the page you have open, or, when you press
 // "Get my questions" on the Practice page, every official question you haven't tried.
 (() => {
-  const { listType, toQuestion, isOfficial, officialFilters } = GPC_TAGS;
+  const { listType, toQuestion, isOfficial, officialFilters, knownFilters } = GPC_TAGS;
   const MAX_PAGES = 200;
   const LISTS = [
     ['PS', 'problem-solving-ps-140'], ['CR', 'critical-reasoning-cr-139'], ['RC', 'reading-comprehension-rc-137'],
@@ -20,7 +20,7 @@
   };
   const UNREACHABLE = 'Could not reach the extension. Reload this page.';
   const openPractice = () => ask({ type: 'open-section' });
-  const signedIn = () => Boolean(document.querySelector('a[href*="mode=logout"]'));
+  const signedIn = (doc = document) => Boolean(doc.querySelector('a[href*="mode=logout"]'));
 
   function panel(...children) {
     document.querySelector('#gpc-collect')?.remove();
@@ -122,12 +122,20 @@
   // The list with GMAT Club's own filters set: official sources only, and "Not Attempted".
   async function firstPage(type, slug) {
     const list = new URL('/forum/' + slug + '/', location.origin);
-    const doc = location.pathname === list.pathname && signedIn() ? document : await getPage(list.href);
-    const filters = officialFilters([...doc.scripts].map((s) => s.textContent).join('\n'));
-    if (!filters) throw new Error('GMAT Club’s filters were not found. Check that you are signed in, then try again.');
-    filters.sources.forEach((id) => list.searchParams.append('selected_tags[]', id));
-    list.searchParams.append('selected_timers[]', filters.unseen);
-    return list.href;
+    const filtersOf = (page) => officialFilters([...page.scripts].map((s) => s.textContent).join('\n'));
+    let doc = location.pathname === list.pathname && signedIn() ? document : await getPage(list.href);
+    let { sources, unseen } = filtersOf(doc);
+    if (doc === document && !(sources.length && unseen)) {
+      doc = await getPage(list.href);
+      ({ sources, unseen } = filtersOf(doc));
+    }
+    // Some people get a page without the filter data, or without "Not Attempted", so use the numbers we know.
+    const guessed = !(sources.length && unseen);
+    if (!sources.length) sources = knownFilters[type].split(' ');
+    if (!unseen && signedIn(doc)) unseen = knownFilters.unseen; // signed out, GMAT Club can't tell what you tried
+    sources.forEach((id) => list.searchParams.append('selected_tags[]', id));
+    if (unseen) list.searchParams.append('selected_timers[]', unseen);
+    return { url: list.href, read: 0, guessed };
   }
 
   function nextUrl(doc) {
@@ -142,7 +150,7 @@
     const resumed = new Set(Object.keys(places));
     while (turns.length) {
       const [type, slug] = turns.shift();
-      const first = async () => ({ url: await firstPage(type, slug), read: 0 });
+      const first = () => firstPage(type, slug);
       let place = places[type] || await first();
       let doc = await getPage(place.url);
       let rows = rowsOf(doc);
@@ -155,6 +163,7 @@
       resumed.delete(type);
       // Every other page after the first came from a link, so an empty one means something went wrong, not the end.
       if (!rows.length && place.read) throw new Error('GMAT Club sent a page I can’t read. Your questions so far are saved. Try again later.');
+      if (!rows.length && place.guessed) throw new Error('GMAT Club didn’t show its question list. Open GMAT Club, check that you are signed in, then try again. Still stuck? Look for a new version of AlgoSim.');
       const read = place.read + 1;
       const url = nextUrl(doc);
       const last = Math.max(read, ...[...doc.querySelectorAll('.numbers')].map((n) => Number(n.textContent) || 0));
