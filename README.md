@@ -4,7 +4,7 @@ Practise official GMAT questions on GMAT Club as timed, adaptive sections, witho
 
 [![Download AlgoSim](images/download.svg)](https://github.com/mclovin-9917/algosim/releases/latest/download/algosim.zip)
 
-Version 1.3.1. You need Google Chrome on a computer and a free GMAT Club account.
+Version 1.3.2. You need Google Chrome on a computer and a free GMAT Club account.
 
 ![A question on GMAT Club with the AlgoSim timer in the corner](images/solve.png)
 
@@ -39,7 +39,7 @@ To keep AlgoSim handy, press the puzzle piece at the top right of Chrome, then t
 
 ## Update
 
-The newest version is **1.3.1**. Yours is shown at the bottom of the Practice page. Chrome doesn't update AlgoSim by itself.
+The newest version is **1.3.2**. Yours is shown at the bottom of the Practice page. Chrome doesn't update AlgoSim by itself.
 
 1. Download and extract the new version, as in steps 1 to 3 above.
 2. On `chrome://extensions`, press **Load unpacked** and choose the new folder. It takes the place of the old one.
@@ -64,5 +64,9 @@ Something else? [Tell us what happened](https://github.com/mclovin-9917/algosim/
 - **What can it see?** Only GMAT Club's forum pages. What you do is saved in your own browser and sent nowhere. See the [privacy policy](PRIVACY.md).
 - **Is the score official?** No, it is an estimate. GMAC doesn't publish how the real test picks and scores questions.
 - **Where are the questions?** On GMAT Club. AlgoSim comes with no questions. It makes a list of links from GMAT Club's own pages, under your account.
+
+## Support AlgoSim
+
+AlgoSim is free and always will be. If it helped you, you can [buy me a coffee](https://buymeacoffee.com/mclovin99). The first $5 goes towards putting it on the Chrome Web Store, so it installs in one click.
 
 GMAT® is a registered trademark of the Graduate Management Admission Council™. The Graduate Management Admission Council does not endorse, and is not affiliated with the owner or content of AlgoSim. AlgoSim is not affiliated with or endorsed by GMAT Club either.

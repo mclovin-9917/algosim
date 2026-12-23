@@ -23,6 +23,7 @@ All data created or imported in the extension is stored only on your device usin
   - its question lists, after you press "Get my questions" or "Get more questions";
   - each question page of a timed section, in your tab, from the moment you press Start until the section ends.
 - "Look for a new version" is an ordinary link to AlgoSim's download page on GitHub. AlgoSim never checks for updates by itself.
+- "Buy me a coffee" is an ordinary link to buymeacoffee.com, a separate site with its own privacy policy. It opens only if you press it. AlgoSim sends nothing there, and nothing in AlgoSim depends on it.
 - During a timed section it also starts GMAT Club's question timer for you. On any page with a set of questions, it moves to the next one after you answer.
 - The extension has no analytics, tracking, telemetry, ads, or third-party servers.
 - It only requests the `storage` permission and access to `https://gmatclub.com/forum/*` to run its content script.

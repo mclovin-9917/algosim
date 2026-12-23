@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AlgoSim: Timed Practice & Error Log",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "minimum_chrome_version": "123",
   "description": "Hides replies while you solve on GMAT Club, times you, runs adaptive sections and keeps an error log. Not affiliated with GMAT Club.",
   "permissions": [
