@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AlgoSim downloads</title>
+<style>
+:root { color-scheme: light dark; }
+body { max-width: 560px; margin: 0 auto; padding: 32px 20px; font: 16px/1.5 system-ui, sans-serif; }
+h1 { font-size: 20px; margin: 0; }
+#total { font-size: 72px; font-weight: 700; line-height: 1.2; margin: 8px 0 24px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 0; border-bottom: 1px solid #8886; }
+th:last-child, td:last-child { text-align: right; }
+</style>
+</head>
+<body>
+<h1>AlgoSim downloads</h1>
+<p id="total" role="status">…</p>
+<table hidden>
+  <thead><tr><th scope="col">Version</th><th scope="col">Released</th><th scope="col">Downloads</th></tr></thead>
+  <tbody></tbody>
+</table>
+<p>This counts every download of the zip, including repeat downloads and updates, so it is not the number of people. Refresh the page for the newest count.</p>
+<script>
+(async () => {
+  const total = document.querySelector('#total');
+  try {
+    let sum = 0;
+    for (let page = 1; ; page++) {
+      const answer = await fetch('https://api.github.com/repos/mclovin-9917/algosim/releases?per_page=100&page=' + page);
+      if (!answer.ok) throw new Error(answer.status);
+      const releases = await answer.json();
+      for (const release of releases) {
+        const count = release.assets.reduce((n, file) => n + file.download_count, 0);
+        sum += count;
+        const row = document.querySelector('tbody').insertRow();
+        for (const text of [release.tag_name.replace('v', ''), new Date(release.published_at).toLocaleDateString(), count.toLocaleString()]) row.insertCell().textContent = text;
+      }
+      if (releases.length < 100) break;
+    }
+    total.textContent = sum.toLocaleString();
+    document.querySelector('table').hidden = false;
+  } catch {
+    total.style.fontSize = '20px';
+    total.textContent = "GitHub didn't give the numbers. Try again in an hour.";
+  }
+})();
+</script>
+</body>
+</html>

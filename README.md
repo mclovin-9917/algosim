@@ -2,7 +2,7 @@
 
 Practise official GMAT questions on GMAT Club as timed, adaptive sections, without seeing the answers first. AlgoSim is a free extension for Google Chrome.
 
-[![Download AlgoSim](images/download.svg)](https://github.com/mclovin-9917/algosim/releases/latest/download/algosim.zip)
+[![Download AlgoSim](images/download.svg)](https://github.com/mclovin-9917/algosim/releases/latest/download/algosim.zip) [![Buy me a coffee](images/coffee.svg)](https://buymeacoffee.com/mclovin99)
 
 Version 1.3.2. You need Google Chrome on a computer and a free GMAT Club account.
 
