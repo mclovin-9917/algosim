@@ -121,6 +121,7 @@ function choiceCard(type) {
 
 // The collecting tab reports after every page, so silence means it was closed.
 const COLLECT_SILENCE_MS = 30000;
+const COLLECT_FORGET_MS = 10 * 60 * 1000;
 let silenceTimer = null;
 
 function renderGetQuestions() {
@@ -128,6 +129,7 @@ function renderGetQuestions() {
   const quietFor = Date.now() - (collecting?.at || 0);
   const running = Boolean(collecting?.running) && quietFor < COLLECT_SILENCE_MS;
   clearTimeout(silenceTimer);
+  $('#get-stuck').hidden = !collecting?.running || Boolean(collecting.seen) || running || quietFor > COLLECT_FORGET_MS;
   if (running) silenceTimer = setTimeout(render, COLLECT_SILENCE_MS - quietFor + 100);
   $('#get').hidden = Boolean(total) && !running;
   $('#get-heading').textContent = running ? 'Getting your questions' : 'Start here';

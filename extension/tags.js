@@ -75,7 +75,7 @@
   const officialFilters = (data) => {
     const sources = new Set();
     let unseen = null;
-    for (const [, id, quoted] of data.matchAll(/"tag_id":"(\d+)","tag_name":("(?:[^"\\]|\\.)*")/g)) {
+    for (const [, id, quoted] of data.matchAll(/"tag_id"\s*:\s*"?(\d+)"?\s*,\s*"tag_name"\s*:\s*("(?:[^"\\]|\\.)*")/g)) {
       const name = JSON.parse(quoted);
       if (name === 'Not Attempted') unseen = id;
       else if (name.startsWith('Source: ') && isOfficial(name.slice(8))) sources.add(id);

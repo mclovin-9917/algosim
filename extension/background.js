@@ -1,7 +1,7 @@
 importScripts('logic.js', 'engine.js', 'runner.js', 'analysis.js');
 
 const HANDLED_TYPES = new Set(['section-start', 'section-answer', 'section-next', 'section-skip', 'section-resume', 'section-end', 'section-mine', 'pool-add',
-  'collect-start', 'collect-mine', 'collect-page', 'collect-end']);
+  'collect-start', 'collect-again', 'collect-mine', 'collect-page', 'collect-end']);
 const LIST_URL = 'https://gmatclub.com/forum/';
 const MAX_ADDED = 2000;
 const COLLECT_URL = 'https://gmatclub.com/forum/problem-solving-ps-140/';
@@ -120,36 +120,57 @@ async function addToPools(message, sender, pools) {
   return { ok: true, added, total, pools: next };
 }
 
+// Carries on where the last run stopped, or starts over once every list was read to its end.
+// A list that gave nothing last time is tried again from its start.
+function newJob(collect) {
+  const saved = Object.entries(collect?.places || {}).filter(([, place]) => (place.url ? place.read : place.read > 1));
+  const places = saved.some(([, place]) => place.url)
+    ? Object.fromEntries(saved.map(([type, { url, read, last }]) => [type, { url, read, last, old: true }])) : {};
+  return { places, running: true, at: Date.now(), tabId: null };
+}
+
 // Collecting: the Practice page opens one GMAT Club tab, and collect.js there sends each page it reads.
 async function handleCollect(message, sender, pools, collect, done) {
   if (message.type === 'collect-start') {
     if (!isSectionPage(sender)) return fail('Start from the Practice page.');
-    // Carry on where the last run stopped, or start over once every list was read to its end.
-    const places = Object.values(collect?.places || {}).some((place) => place.url) ? collect.places : {};
-    const job = { places, running: true, at: Date.now(), tabId: null };
+    const job = newJob(collect);
     await chrome.storage.local.set({ collect: job });
     const tab = await chrome.tabs.create({ url: COLLECT_URL });
     await chrome.storage.local.set({ collect: { ...job, tabId: tab.id } });
     return { ok: true };
   }
+  if (message.type === 'collect-again' && collect && sender.tab?.id === collect.tabId) {
+    await chrome.storage.local.set({ collect: { ...newJob(collect), tabId: collect.tabId, guest: collect.guest } });
+    return { ok: true };
+  }
   const mine = collect?.running && sender.tab?.id === collect.tabId && Date.now() - collect.at < COLLECT_WAIT_MS;
   if (!mine) return fail('This tab has stopped collecting. Go to Practice and press the button there to carry on.');
-  if (message.type === 'collect-mine') return { ok: true, places: collect.places };
+  const sections = (all) => GPC_RUNNER.SECTION_TYPES.map((type) => {
+    const questions = (all[type]?.questions || []).filter((q) => !done.has(q.id));
+    return { name: GPC_ENGINE.SECTIONS[type].name, count: questions.length, ready: GPC_RUNNER.readiness(type, questions, GPC_ENGINE).ready };
+  });
+  if (message.type === 'collect-mine') {
+    const guest = Boolean(message.guest || collect.guest);
+    // seen tells Practice that AlgoSim is running in that tab.
+    if (!collect.seen || guest !== Boolean(collect.guest)) await chrome.storage.local.set({ collect: { ...collect, seen: true, guest } });
+    return { ok: true, places: collect.places, visible: collect.visible, guest, sections: sections(pools) };
+  }
   if (message.type === 'collect-end') {
     await chrome.storage.local.set({ collect: { ...collect, running: false } });
     return { ok: true };
   }
   const reply = await addToPools(message, sender, pools);
   if (!reply.ok) return reply;
-  await chrome.storage.local.set({ collect: { ...collect, places: message.places, at: Date.now() } });
-  return {
-    ok: true,
-    sections: GPC_RUNNER.SECTION_TYPES.map((type) => {
-      const questions = (reply.pools[type]?.questions || []).filter((q) => !done.has(q.id));
-      return { name: GPC_ENGINE.SECTIONS[type].name, count: questions.length, ready: GPC_RUNNER.readiness(type, questions, GPC_ENGINE).ready };
-    }),
-  };
+  await chrome.storage.local.set({ collect: { ...collect, places: message.places, visible: Boolean(message.visible), at: Date.now() } });
+  return { ok: true, sections: sections(reply.pools) };
 }
+
+// Chrome can give a tab a new number, such as after it was put to sleep to save memory.
+chrome.tabs.onReplaced.addListener((added, removed) => enqueue(async () => {
+  const { collect, section } = await chrome.storage.local.get(['collect', 'section']);
+  if (collect?.tabId === removed) await chrome.storage.local.set({ collect: { ...collect, tabId: added } });
+  if (section?.tabId === removed) await chrome.storage.local.set({ section: { ...section, tabId: added } });
+}));
 
 async function handleMessage(message, sender) {
   const { pools = {}, section, collect, ...rest } = await readStorage();
