@@ -43,6 +43,15 @@
     return { id, url: clean.replace(new RegExp('-' + id + '-\\d+\\.html$'), '-' + id + '.html') };
   }
 
+  // GMAT Club also has a mobile design, which AlgoSim can't read. Once it shows, it stays for the visit,
+  // on computers too. Asking for style 11 brings the usual design back. Null when that was already asked.
+  function desktopUrl(doc, href) {
+    const url = new URL(href);
+    if (!doc.body?.classList.contains('mobile') || url.searchParams.has('style')) return null;
+    url.searchParams.set('style', '11');
+    return url.href;
+  }
+
   function parseClock(text) {
     const match = /(\d+(?::\d{2})+)/.exec(text || '');
     return match ? match[1].split(':').reduce((total, part) => total * 60 + Number(part), 0) : null;
@@ -93,7 +102,7 @@
     return [header, ...rows].map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n';
   }
 
-  const api = { TARGETS, REASONS, questionType, topicId, topicLink, parseClock, formatClock, answerLetter, splitTags, summarize, toCsv };
+  const api = { TARGETS, REASONS, questionType, topicId, topicLink, desktopUrl, parseClock, formatClock, answerLetter, splitTags, summarize, toCsv };
   if (typeof module !== 'undefined') module.exports = api;
   else root.GPC = api;
 })(globalThis);

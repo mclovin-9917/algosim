@@ -116,8 +116,14 @@
     // A refusal or a "Just a moment" check means stop, not try harder.
     if (response.status === 404) return new Document(); // past the end of a list
     if (!response.ok) throw new Error('GMAT Club asked for a break (error ' + response.status + '). Your questions so far are saved. Try again later.');
-    return new DOMParser().parseFromString(await response.text(), 'text/html');
+    const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const desktop = GPC.desktopUrl(doc, url);
+    return desktop ? getPage(desktop) : doc;
   }
+
+  // What to tell us when a page can't be read, so one screenshot is enough to find out why.
+  const details = (doc, type) => ' Details: ' + [chrome.runtime.getManifest().version, type, signedIn(doc) ? 'signed in' : 'signed out',
+    doc.body?.className.trim().slice(0, 40) || 'no design', doc.title.slice(0, 40) || 'no title'].join(', ') + '.';
 
   // The list with GMAT Club's own filters set: official sources only, and "Not Attempted".
   async function firstPage(type, slug) {
@@ -162,8 +168,8 @@
       }
       resumed.delete(type);
       // Every other page after the first came from a link, so an empty one means something went wrong, not the end.
-      if (!rows.length && place.read) throw new Error('GMAT Club sent a page I can’t read. Your questions so far are saved. Try again later.');
-      if (!rows.length && place.guessed) throw new Error('GMAT Club didn’t show its question list. Open GMAT Club, check that you are signed in, then try again. Still stuck? Look for a new version of AlgoSim.');
+      if (!rows.length && place.read) throw new Error('GMAT Club sent a page I can’t read. Your questions so far are saved. Try again later.' + details(doc, type));
+      if (!rows.length && place.guessed) throw new Error('GMAT Club didn’t show its question list. Open GMAT Club, check that you are signed in, then try again. Still stuck? Look for a new version of AlgoSim.' + details(doc, type));
       const read = place.read + 1;
       const url = nextUrl(doc);
       const last = Math.max(read, ...[...doc.querySelectorAll('.numbers')].map((n) => Number(n.textContent) || 0));

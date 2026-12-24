@@ -32,10 +32,16 @@
   async function setUp() {
     type = questionType(document.title);
     const readable = Boolean(type && document.querySelector('.first-post'));
-    html.classList.toggle('gpc-hide', readable);
+    const desktop = topicId(location.pathname) && GPC.desktopUrl(document, location.href);
+    html.classList.toggle('gpc-hide', readable || Boolean(type && desktop));
     if (!readable && !topicId(location.pathname)) return;
     const stored = await chrome.storage.local.get(['enabled', 'section', 'small']);
     section = ownSection(stored.section);
+    if (desktop && (section || (type && stored.enabled !== false))) {
+      location.replace(desktop);
+      return;
+    }
+    html.classList.toggle('gpc-hide', readable);
     // A section still needs its panel on a page that was moved or retired, or there is no way past it.
     if (!readable && !section) return;
     small = Boolean(stored.small);
