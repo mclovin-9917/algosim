@@ -122,12 +122,15 @@ async function addToPools(message, sender, pools) {
 
 // Carries on where the last run stopped, or starts over once every list was read to its end.
 // A list that gave nothing last time is tried again from its start.
+// Places saved before version 2 can point at a list read without the source filter, which now finds nothing.
+const JOB_VERSION = 2;
 function newJob(collect) {
+  if (collect?.v !== JOB_VERSION) return { places: {}, running: true, at: Date.now(), tabId: null, v: JOB_VERSION };
   const pages = (place) => (place.done || 0) + place.read;
   const saved = Object.entries(collect?.places || {}).filter(([, place]) => (place.url ? pages(place) : pages(place) > 1));
   const places = saved.some(([, place]) => place.url)
     ? Object.fromEntries(saved.map(([type, { tries, again, failed, note, ...place }]) => [type, { ...place, old: true }])) : {};
-  return { places, running: true, at: Date.now(), tabId: null };
+  return { places, running: true, at: Date.now(), tabId: null, v: JOB_VERSION };
 }
 
 // Collecting: the Practice page opens one GMAT Club tab, and collect.js there sends each page it reads.

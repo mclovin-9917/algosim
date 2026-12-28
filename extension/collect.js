@@ -341,7 +341,9 @@
       const read = place.read + 1;
       const last = Math.max(read, ...[...page.doc.querySelectorAll('.numbers')].map((n) => Number(n.textContent) || 0));
       const url = rows.length && read < MAX_PAGES ? nextUrl(page.doc, place.url) : null;
-      const questions = questionsOf(rows, type, !place.one);
+      // GMAT Club's own source filter picks the official questions. Its rows no longer show the source,
+      // so the tag check only applies to a list read without that filter.
+      const questions = questionsOf(rows, type, !sourcesIn(place).length);
       const { done, rest, one } = place;
       places[type] = { url, read, last, ...(one && { one, rest, done, found: place.found || questions.length > 0 }) };
       if (!url && rest?.length) places[type] = nextSource({ ...places[type], url: place.url });
