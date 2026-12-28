@@ -83,7 +83,8 @@
     return { sources: [...sources], unseen };
   };
 
-  // The same numbers, read from the lists on 24 December 2026, for when a page comes without its filter data.
+  // The same numbers, read from the lists on 24 December 2026. GMAT Club has since stopped listing its sources,
+  // on list pages and in its question bank, but still filters by these numbers.
   const knownFilters = {
     unseen: '50000001',
     PS: '218 186 1549 1422 190 1326 2067 1984 1461 1423 1342 1253 1254 1255 1256 1257 1258 1259 1260 1327 2068 1462 1433 1343 1311 1312 1313 1314 1295 1266 2111',

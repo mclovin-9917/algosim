@@ -28,7 +28,9 @@
   const LOGIN = '/forum/ucp.php';
   const signedIn = (doc = document) => Boolean(doc.querySelector('[href*="logout" i], [action*="logout" i], [onclick*="logout" i]'));
   // The "are you a person" page that can come instead of a list.
+  // Its title is translated into the browser's language, so the page's own markers decide.
   const isCheck = (doc) => /^(just a moment|attention required)/i.test(doc.title.trim())
+    || Boolean(doc.querySelector('#challenge-form, #challenge-running, [src*="/cdn-cgi/challenge-platform/"]'))
     || [...doc.scripts].some((script) => script.textContent.includes('_cf_chl_opt'));
 
   function panel(...children) {
@@ -171,7 +173,8 @@
     }
     if (response.status === 404) return { doc: new Document(), href: url, gone: true }; // past the end of a list
     const doc = new DOMParser().parseFromString(text, 'text/html');
-    if (isCheck(doc)) throw problem('GMAT Club wants to check that you’re a person. Press "Try again". If a check comes up, do it, and AlgoSim carries on. Your questions so far are saved.');
+    // A check can't be done in the background. In the tab, the person can do it, and AlgoSim carries on after.
+    if (isCheck(doc) || response.headers.get('cf-mitigated') === 'challenge') throw VISIBLE;
     if (!response.ok) throw problem('GMAT Club asked for a break (error ' + response.status + '). Your questions so far are saved. Try again later.', false);
     const desktop = GPC.desktopUrl(doc, url);
     if (desktop) return load(desktop);
@@ -212,54 +215,62 @@
 
   const filtersOf = (doc) => officialFilters([...doc.scripts].map((s) => s.textContent).join('\n'));
 
-  // The list with GMAT Club's own filters set: official sources only, and "Not Attempted".
+  /*
+   * How a list is read. Each list is a queue of searches, each a filtered GMAT Club list read page by page.
+   * The first search asks for every official source at once. If GMAT Club gives nothing for it, or ignores the
+   * filter, each source becomes a search of its own. A list's place holds:
+   *   url    the next page to read, or null once the list is done
+   *   start  the first page of the search being read
+   *   queue  the first pages of the searches still to come
+   *   whole  true while the search is the one for every source at once
+   *   read   pages read in this search; pages, in all of them; last, how many pages this search seems to have
+   *   found  questions taken from this list
+   */
+  const tagsIn = (href) => [...new URL(href).searchParams].filter(([name]) => name.startsWith('selected_tags')).map(([, id]) => id);
+  function withTags(href, ids) {
+    const url = new URL(href);
+    const timers = [...url.searchParams].filter(([name]) => name.startsWith('selected_timers')).map(([, id]) => id);
+    url.pathname = url.pathname.replace(/index-\d+\.html$/, '');
+    url.search = '';
+    ids.forEach((id) => url.searchParams.append('selected_tags[]', id));
+    timers.forEach((id) => url.searchParams.append('selected_timers[]', id));
+    return url.href;
+  }
+  const searchFrom = (start, queue = [], whole = false) => ({ url: start, start, queue, whole, read: 0, last: 1 });
+
+  // The official sources, and "Not Attempted", from the page when GMAT Club still lists them, or else the numbers we know.
   async function firstPlace(type, slug) {
     const url = new URL('/forum/' + slug + '/', location.origin);
     let { sources, unseen } = location.pathname === url.pathname && signedIn() ? filtersOf(document) : { sources: [], unseen: null };
     if (!visible && !(sources.length && unseen)) ({ sources, unseen } = filtersOf((await load(url.href)).doc));
-    // Some people get a page without the filter data, or without "Not Attempted", so use the numbers we know.
     if (!sources.length) sources = knownFilters[type].split(' ');
     if (!unseen && signedIn()) unseen = knownFilters.unseen; // signed out, GMAT Club can't tell what you tried
-    sources.forEach((id) => url.searchParams.append('selected_tags[]', id));
     if (unseen) url.searchParams.append('selected_timers[]', unseen);
-    return { url: url.href, read: 0, last: 1 };
+    return { ...searchFrom(withTags(url.href, sources), [], true), pages: 0, found: 0 };
   }
 
-  // GMAT Club can ask for every ticked source at once, which no question has, so the list comes up empty.
-  // Then each source is read on its own: place.one is set, and place.rest holds the sources still to read.
-  const sourcesIn = (place) => [...new URL(place.url).searchParams]
-    .filter(([name]) => name.startsWith('selected_tags')).map(([, id]) => id);
-  function withSource(place, id) {
-    const url = new URL(place.url);
-    const unseen = [...url.searchParams].find(([name]) => name.startsWith('selected_timers'))?.[1];
-    url.pathname = url.pathname.replace(/index-\d+\.html$/, '');
-    url.search = '';
-    url.searchParams.append('selected_tags[]', id);
-    if (unseen) url.searchParams.append('selected_timers[]', unseen);
-    return url.href;
-  }
-  function nextSource({ rest: [id, ...rest], done = 0, read, found, ...place }) {
-    return { url: withSource(place, id), read: 0, last: 1, one: true, rest, done: done + read, found };
-  }
+  // What a place keeps from one search to the next: not the retries, nor the mark of a place saved last time.
+  const fresh = ({ again, tries, old, ...place }) => place;
+  // The next search, once this one is done.
+  const advance = ({ queue: [next, ...queue], ...place }) => ({ ...fresh(place), ...(next ? searchFrom(next, queue) : { url: null, queue: [] }) });
+  // The same search one source at a time.
+  const split = (place) => advance({ ...place, queue: tagsIn(place.start).map((id) => withTags(place.start, [id])) });
 
-  // The same list with one filter less. The tags on each row still show which questions are official.
-  // A single source stays, because its rows may carry no source tag.
-  function looser(place) {
-    const url = new URL(place.url);
-    if (!url.search || (place.one && !url.searchParams.has('selected_timers[]'))) return null;
-    if (url.searchParams.has('selected_timers[]')) url.searchParams.delete('selected_timers[]');
-    else url.search = '';
-    return { ...place, url: url.href, read: 0, last: 1 };
-  }
+  // Question rows are the ones with a difficulty, which leaves out pinned guides.
+  const questionIds = (rows) => rows.filter((row) => GPC_TAGS.bandFromTags(row.tags)).map((row) => linkOf(row.link)?.id).filter(Boolean);
 
-  // An empty page is the end of a list only if it is a real list page that knows the filters we asked for.
-  function isEnd({ doc, gone }, place) {
-    if (gone) return place.read > 0;
-    const asked = [...new URL(place.url).searchParams].filter(([name]) => name.startsWith('selected_'));
-    const { sources, unseen } = filtersOf(doc);
-    return Boolean(place.read || signedIn(doc)) && asked.some(([, id]) => sources.includes(id))
-      && asked.every(([name, id]) => !name.startsWith('selected_timers') || id === unseen);
+  // The first page of each list without filters, read once a visit: what a filter that does nothing looks like.
+  const plains = {};
+  async function plainOf(type, href) {
+    if (!(type in plains)) {
+      const page = await load(new URL(href).origin + new URL(href).pathname);
+      plains[type] = isList(type, page.href, page.doc) ? questionIds(rowsOf(page.doc)) : [];
+      if (plains[type].length) worked = true;
+    }
+    return plains[type];
   }
+  // A filter GMAT Club ignores gives back the same questions as no filter at all.
+  const ignored = (ids, plain) => ids.length >= 10 && ids.filter((id) => plain.includes(id)).length >= 0.9 * ids.length;
 
   function nextUrl(doc, from) {
     const here = new URL(from);
@@ -278,9 +289,10 @@
   // The lists take turns, so all three sections have enough questions within the first couple of minutes.
   // A list that can't be read is marked and left, so it doesn't hold up the others.
   async function readLists(places, onPage) {
-    const pagesRead = ([type]) => (places[type]?.done || 0) + (places[type]?.read || 0);
+    const pages = (place) => place?.pages || 0;
     for (;;) {
-      const turn = LISTS.filter(([type]) => !places[type] || (places[type].url && !places[type].failed)).sort((a, b) => pagesRead(a) - pagesRead(b))[0];
+      const turn = LISTS.filter(([type]) => !places[type] || (places[type].url && !places[type].failed))
+        .sort(([a], [b]) => pages(places[a]) - pages(places[b]))[0];
       if (!turn) return;
       const [type, slug] = turn;
       let page;
@@ -290,65 +302,52 @@
       } catch (error) {
         if (error !== VISIBLE) throw error;
         visible = true;
-        if (!places[type]?.read) delete places[type];
         continue;
       }
       const place = places[type];
-      const rows = isList(type, page.href, page.doc) ? rowsOf(page.doc) : [];
-      if (rows.length) {
-        if (!visible) worked = true;
-      } else if (place.old && place.read) {
-        // Questions you answer leave the "Not Attempted" list, so a place saved last time can be past its end now.
-        if (place.one) places[type] = { ...place, url: withSource(place, sourcesIn(place)[0]), read: 0, old: false };
-        else delete places[type];
-        continue;
-      } else if (!place.one && !place.read && !page.gone && isList(type, page.href, page.doc) && sourcesIn(place).length > 1) {
-        // Before reading source by source, make sure that lists can be read here at all.
-        if (!visible && !worked) {
-          const plain = await load(new URL(place.url).origin + new URL(place.url).pathname);
-          if (!rowsOf(plain.doc).length) {
-            visible = true;
-            delete places[type];
-            continue;
-          }
-          worked = true;
-        }
-        const [first, ...rest] = sourcesIn(place);
-        places[type] = { url: withSource(place, first), read: 0, last: 1, one: true, rest };
-        await save(places);
-        continue;
-      } else if (!visible && !worked && !place.read && isEnd(page, place)) {
-        // Everything tried, or rows that only show in a tab? The list without filters tells.
-        const plain = await load(new URL(place.url).origin + new URL(place.url).pathname);
-        if (rowsOf(plain.doc).length) worked = true;
-        else visible = true;
-        delete places[type];
-        continue;
-      } else if (!isEnd(page, place) && !(place.one && !page.gone && isList(type, page.href, page.doc))) {
-        const next = place.read ? !place.again && { ...place, tries: 0, again: true } : looser(place);
-        if (!next && !visible && !worked && !page.gone) {
-          visible = true;
-          delete places[type];
+      const listed = !page.gone && isList(type, page.href, page.doc);
+      const rows = listed ? rowsOf(page.doc) : [];
+      const ids = questionIds(rows);
+
+      if (!ids.length) {
+        if (!page.gone && !visible && !worked && !(await plainOf(type, place.url)).length) {
+          visible = true; // the lists show nothing in the background, so read them in the tab
           continue;
         }
-        places[type] = next || { ...place, failed: details(type, page) };
+        const strange = !listed && !page.gone; // a page, but not this list
+        let next;
+        if (strange && !place.again) next = { ...place, again: true, tries: 0 }; // once more, in case it was a hiccup
+        else if (strange && !place.pages) next = { ...place, failed: details(type, page) };
+        // Questions you answer leave the "Not Attempted" list, so a place saved last time can be past its end now.
+        else if (place.read && place.old) next = { ...fresh(place), ...searchFrom(place.start, place.queue, place.whole) };
+        else if (place.whole && !place.read) next = split(place);
+        else next = advance(place);
+        if (!next.url && !next.found && !next.failed) next.note = details(type, page);
+        places[type] = next;
         await save(places);
-        // Two lists without a single question means the rest won't do better.
+        // Two lists that can't be read, and nothing read at all, means the rest won't do better.
         const tried = Object.values(places);
-        if (tried.filter((p) => p.failed).length > 1 && !tried.some((p) => p.read)) return;
+        if (tried.filter((p) => p.failed).length > 1 && !tried.some((p) => p.pages)) return;
         continue;
       }
+
+      if (!place.read && !visible && ignored(ids, await plainOf(type, place.url))) {
+        places[type] = place.whole ? split(place) : advance(place);
+        if (!places[type].url && !places[type].found) places[type].note = details(type, page);
+        await save(places);
+        continue;
+      }
+
       const read = place.read + 1;
       const last = Math.max(read, ...[...page.doc.querySelectorAll('.numbers')].map((n) => Number(n.textContent) || 0));
-      const url = rows.length && read < MAX_PAGES ? nextUrl(page.doc, place.url) : null;
-      // GMAT Club's own source filter picks the official questions. Its rows no longer show the source,
-      // so the tag check only applies to a list read without that filter.
-      const questions = questionsOf(rows, type, !sourcesIn(place).length);
-      const { done, rest, one } = place;
-      places[type] = { url, read, last, ...(one && { one, rest, done, found: place.found || questions.length > 0 }) };
-      if (!url && rest?.length) places[type] = nextSource({ ...places[type], url: place.url });
-      // Kept for the report, in case no source had anything.
-      else if (!url && one && !places[type].found) places[type].note = details(type, page);
+      // The search's own source filter picks the official questions; rows no longer say where a question is from.
+      const questions = questionsOf(rows, type, !tagsIn(place.start).length);
+      const url = read < MAX_PAGES ? nextUrl(page.doc, place.url) : null;
+      const { again, tries, old, ...kept } = place;
+      places[type] = { ...kept, url, read, last, pages: pages(place) + 1, found: (place.found || 0) + questions.length };
+      if (!url) places[type] = advance(places[type]);
+      if (!places[type].url && !places[type].found) places[type].note = details(type, page);
+      worked ||= !visible;
       onPage(await save(places, questions));
     }
   }
@@ -389,8 +388,8 @@
       if (ready) hint.textContent = 'You can start now. This tab keeps adding more while it stays open.';
       const known = Object.values(places);
       if (known.length === LISTS.length) {
-        bar.max = known.reduce((sum, p) => sum + (p.done || 0) + p.last + (p.rest?.length || 0), 0);
-        bar.value = known.reduce((sum, p) => sum + (p.done || 0) + p.read, 0);
+        bar.max = known.reduce((sum, p) => sum + (p.pages || 0) + (p.url ? p.last - p.read : 0) + (p.queue?.length || 0), 0);
+        bar.value = known.reduce((sum, p) => sum + (p.pages || 0), 0);
       }
     };
     if (soFar?.some((s) => s.count)) onPage({ sections: soFar });
@@ -411,8 +410,12 @@
     status.textContent = error?.message || (total ? plural(total) + ' in your list.'
       : error ? 'Anything already saved is still in your list.'
       : note ? 'No new questions were found. ' + note : 'No new questions were found. GMAT Club says you have already tried every official one.');
+    // Lists read to the end without a single question: everything there was tried, or GMAT Club changed its filters.
+    const empty = LISTS.filter(([type]) => places[type]?.note);
     hint.textContent = !error && failed.length ? 'AlgoSim couldn’t read all of ' + failed.map(([, , name]) => name).join(', ')
       + '. Press "Get more questions" in Practice later to try again. ' + places[failed[0][0]].failed
+      : !error && total && empty.length ? 'No new official questions came up in ' + empty.map(([, , name]) => name).join(', ')
+      + '. If you haven’t tried them all, look for a new version of AlgoSim. ' + places[empty[0][0]].note
       : ready ? 'You can close this tab.' : error?.message ? '' : 'Go back to Practice and press the button again to carry on.';
     go.hidden = false;
     go.textContent = ready ? 'Start practising' : 'Go to Practice';
