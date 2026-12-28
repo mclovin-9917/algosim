@@ -123,9 +123,10 @@ async function addToPools(message, sender, pools) {
 // Carries on where the last run stopped, or starts over once every list was read to its end.
 // A list that gave nothing last time is tried again from its start.
 function newJob(collect) {
-  const saved = Object.entries(collect?.places || {}).filter(([, place]) => (place.url ? place.read : place.read > 1));
+  const pages = (place) => (place.done || 0) + place.read;
+  const saved = Object.entries(collect?.places || {}).filter(([, place]) => (place.url ? pages(place) : pages(place) > 1));
   const places = saved.some(([, place]) => place.url)
-    ? Object.fromEntries(saved.map(([type, { url, read, last }]) => [type, { url, read, last, old: true }])) : {};
+    ? Object.fromEntries(saved.map(([type, { tries, again, failed, note, ...place }]) => [type, { ...place, old: true }])) : {};
   return { places, running: true, at: Date.now(), tabId: null };
 }
 

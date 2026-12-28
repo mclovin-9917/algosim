@@ -225,13 +225,31 @@
     return { url: url.href, read: 0, last: 1 };
   }
 
+  // GMAT Club can ask for every ticked source at once, which no question has, so the list comes up empty.
+  // Then each source is read on its own: place.one is set, and place.rest holds the sources still to read.
+  const sourcesIn = (place) => [...new URL(place.url).searchParams]
+    .filter(([name]) => name.startsWith('selected_tags')).map(([, id]) => id);
+  function withSource(place, id) {
+    const url = new URL(place.url);
+    const unseen = [...url.searchParams].find(([name]) => name.startsWith('selected_timers'))?.[1];
+    url.pathname = url.pathname.replace(/index-\d+\.html$/, '');
+    url.search = '';
+    url.searchParams.append('selected_tags[]', id);
+    if (unseen) url.searchParams.append('selected_timers[]', unseen);
+    return url.href;
+  }
+  function nextSource({ rest: [id, ...rest], done = 0, read, found, ...place }) {
+    return { url: withSource(place, id), read: 0, last: 1, one: true, rest, done: done + read, found };
+  }
+
   // The same list with one filter less. The tags on each row still show which questions are official.
+  // A single source stays, because its rows may carry no source tag.
   function looser(place) {
     const url = new URL(place.url);
-    if (!url.search) return null;
+    if (!url.search || (place.one && !url.searchParams.has('selected_timers[]'))) return null;
     if (url.searchParams.has('selected_timers[]')) url.searchParams.delete('selected_timers[]');
     else url.search = '';
-    return { url: url.href, read: 0, last: 1 };
+    return { ...place, url: url.href, read: 0, last: 1 };
   }
 
   // An empty page is the end of a list only if it is a real list page that knows the filters we asked for.
@@ -260,7 +278,7 @@
   // The lists take turns, so all three sections have enough questions within the first couple of minutes.
   // A list that can't be read is marked and left, so it doesn't hold up the others.
   async function readLists(places, onPage) {
-    const pagesRead = ([type]) => places[type]?.read || 0;
+    const pagesRead = ([type]) => (places[type]?.done || 0) + (places[type]?.read || 0);
     for (;;) {
       const turn = LISTS.filter(([type]) => !places[type] || (places[type].url && !places[type].failed)).sort((a, b) => pagesRead(a) - pagesRead(b))[0];
       if (!turn) return;
@@ -281,7 +299,23 @@
         if (!visible) worked = true;
       } else if (place.old && place.read) {
         // Questions you answer leave the "Not Attempted" list, so a place saved last time can be past its end now.
-        delete places[type];
+        if (place.one) places[type] = { ...place, url: withSource(place, sourcesIn(place)[0]), read: 0, old: false };
+        else delete places[type];
+        continue;
+      } else if (!place.one && !place.read && !page.gone && isList(type, page.href, page.doc) && sourcesIn(place).length > 1) {
+        // Before reading source by source, make sure that lists can be read here at all.
+        if (!visible && !worked) {
+          const plain = await load(new URL(place.url).origin + new URL(place.url).pathname);
+          if (!rowsOf(plain.doc).length) {
+            visible = true;
+            delete places[type];
+            continue;
+          }
+          worked = true;
+        }
+        const [first, ...rest] = sourcesIn(place);
+        places[type] = { url: withSource(place, first), read: 0, last: 1, one: true, rest };
+        await save(places);
         continue;
       } else if (!visible && !worked && !place.read && isEnd(page, place)) {
         // Everything tried, or rows that only show in a tab? The list without filters tells.
@@ -290,7 +324,7 @@
         else visible = true;
         delete places[type];
         continue;
-      } else if (!isEnd(page, place)) {
+      } else if (!isEnd(page, place) && !(place.one && !page.gone && isList(type, page.href, page.doc))) {
         const next = place.read ? !place.again && { ...place, tries: 0, again: true } : looser(place);
         if (!next && !visible && !worked && !page.gone) {
           visible = true;
@@ -306,8 +340,14 @@
       }
       const read = place.read + 1;
       const last = Math.max(read, ...[...page.doc.querySelectorAll('.numbers')].map((n) => Number(n.textContent) || 0));
-      places[type] = { url: rows.length && read < MAX_PAGES ? nextUrl(page.doc, place.url) : null, read, last };
-      onPage(await save(places, questionsOf(rows, type, true)));
+      const url = rows.length && read < MAX_PAGES ? nextUrl(page.doc, place.url) : null;
+      const questions = questionsOf(rows, type, !place.one);
+      const { done, rest, one } = place;
+      places[type] = { url, read, last, ...(one && { one, rest, done, found: place.found || questions.length > 0 }) };
+      if (!url && rest?.length) places[type] = nextSource({ ...places[type], url: place.url });
+      // Kept for the report, in case no source had anything.
+      else if (!url && one && !places[type].found) places[type].note = details(type, page);
+      onPage(await save(places, questions));
     }
   }
 
@@ -347,8 +387,8 @@
       if (ready) hint.textContent = 'You can start now. This tab keeps adding more while it stays open.';
       const known = Object.values(places);
       if (known.length === LISTS.length) {
-        bar.max = known.reduce((sum, p) => sum + p.last, 0);
-        bar.value = known.reduce((sum, p) => sum + p.read, 0);
+        bar.max = known.reduce((sum, p) => sum + (p.done || 0) + p.last + (p.rest?.length || 0), 0);
+        bar.value = known.reduce((sum, p) => sum + (p.done || 0) + p.read, 0);
       }
     };
     if (soFar?.some((s) => s.count)) onPage({ sections: soFar });
@@ -364,9 +404,11 @@
       error = problem((signedIn() ? 'GMAT Club didn’t show its question list. Press "Try again". Still stuck? Look for a new version of AlgoSim. '
         : 'GMAT Club shows you as signed out in this browser. Sign in, and AlgoSim carries on by itself. ') + places[failed[0][0]].failed);
     }
+    const note = Object.values(places).find((p) => p.note)?.note;
     title.textContent = error ? 'Stopped' : 'All done';
     status.textContent = error?.message || (total ? plural(total) + ' in your list.'
-      : error ? 'Anything already saved is still in your list.' : 'No new questions were found. GMAT Club says you have already tried every official one.');
+      : error ? 'Anything already saved is still in your list.'
+      : note ? 'No new questions were found. ' + note : 'No new questions were found. GMAT Club says you have already tried every official one.');
     hint.textContent = !error && failed.length ? 'AlgoSim couldn’t read all of ' + failed.map(([, , name]) => name).join(', ')
       + '. Press "Get more questions" in Practice later to try again. ' + places[failed[0][0]].failed
       : ready ? 'You can close this tab.' : error?.message ? '' : 'Go back to Practice and press the button again to carry on.';
