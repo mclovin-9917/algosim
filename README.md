@@ -4,7 +4,7 @@ Practise official GMAT questions on GMAT Club as timed, adaptive sections, witho
 
 [![Download AlgoSim](images/download.svg)](https://github.com/mclovin-9917/algosim/releases/latest/download/algosim.zip)
 
-Version 1.3.5. You need Google Chrome on a computer and a free GMAT Club account.
+Version 1.3.6. You need Google Chrome on a computer and a free GMAT Club account.
 
 AlgoSim is free. If it helps you, you can [buy me a coffee](https://buymeacoffee.com/mclovin99). The first $5 goes towards putting it on the Chrome Web Store.
 
@@ -41,7 +41,7 @@ To keep AlgoSim handy, press the puzzle piece at the top right of Chrome, then t
 
 ## Update
 
-The newest version is **1.3.5**. Yours is shown at the bottom of the Practice page. Chrome doesn't update AlgoSim by itself.
+The newest version is **1.3.6**. Yours is shown at the bottom of the Practice page. Chrome doesn't update AlgoSim by itself.
 
 1. Download and extract the new version, as in steps 1 to 3 above.
 2. On `chrome://extensions`, press **Load unpacked** and choose the new folder. It takes the place of the old one.
